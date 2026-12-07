@@ -7,10 +7,18 @@ import type { Env } from './env';
 export { handleOmahaQuery };
 export * from './omaha/types';
 
-const handleProxy = async (url: string, headers?: Headers, method = 'GET') => {
+const handleProxy = async (
+    url: string,
+    headers?: Headers,
+    method = 'GET',
+    body?: BodyInit,
+) => {
     const init: RequestInit = { method };
     if (headers) {
         init.headers = headers;
+    }
+    if (body) {
+        init.body = body;
     }
     const response = await fetch(url, init);
 
@@ -57,12 +65,18 @@ const handleSnippetProxy = (request: Request) => {
     headers.set('Accept', 'application/x-protobuf');
     headers.set('Content-Type', 'application/x-protobuf');
     headers.set('X-HTTP-Method-Override', 'GET');
+    const body = new Uint8Array([
+        0x0a,
+        extensionId.length,
+        ...new TextEncoder().encode(extensionId),
+    ]);
 
     return handleProxy(
         CHROME_WEBSTORE_SNIPPET
             .replace('{}', extensionId),
         headers,
         'POST',
+        body,
     );
 };
 
